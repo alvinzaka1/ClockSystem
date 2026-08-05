@@ -1,0 +1,96 @@
+<h2>Activity Page</h2>
+
+<label>Select Student:</label>
+<select id="studentSelect">
+    <option value="">-- Select --</option>
+    {% for s in students %}
+        <option value="{{ s[0] }}">{{ s[1] }}</option>
+    {% endfor %}
+</select>
+
+<button onclick="saveAll()">Save All</button>
+<button onclick="window.location='/export_activities'">Export CSV</button>
+
+<hr>
+
+<table border="1" cellpadding="6">
+    <thead>
+        <tr>
+            <th>Clock In</th>
+            <th>Clock Out</th>
+            <th>Activity</th>
+        </tr>
+    </thead>
+    <tbody id="shiftTable"></tbody>
+</table>
+
+<script>
+const activities = {{ activities | tojson }};
+let pendingSaves = [];
+
+document.getElementById("studentSelect").addEventListener("change", function () {
+    const userId = this.value;
+    const table = document.getElementById("shiftTable");
+    table.innerHTML = "";
+    pendingSaves = [];
+
+    if (!userId) return;
+
+    fetch(`/get_shifts/${userId}`)
+        .then(res => res.json())
+        .then(shifts => {
+            shifts.forEach(shift => {
+                const row = document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>${shift.clock_in}</td>
+                    <td>${shift.clock_out}</td>
+                `;
+
+                const activityCell = document.createElement("td");
+                const select = document.createElement("select");
+
+                activities.forEach(a => {
+                    const opt = document.createElement("option");
+                    opt.value = a[0];
+                    opt.textContent = a[1];
+                    if (shift.activity_id === a[0]) opt.selected = true;
+                    select.appendChild(opt);
+                });
+
+                select.onchange = () => {
+                    const existing = pendingSaves.find(p => p.timeslot_id === shift.id);
+                    if (existing) {
+                        existing.activity_id = select.value;
+                    } else {
+                        pendingSaves.push({
+                            timeslot_id: shift.id,
+                            activity_id: select.value
+                        });
+                    }
+                };
+
+                activityCell.appendChild(select);
+                row.appendChild(activityCell);
+                table.appendChild(row);
+            });
+        });
+});
+
+function saveAll() {
+    if (pendingSaves.length === 0) {
+        alert("No changes to save");
+        return;
+    }
+
+    fetch("/save_activities_bulk", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(pendingSaves)
+    })
+    .then(() => {
+        alert("All activities saved");
+        pendingSaves = [];
+    });
+}
+</script>
