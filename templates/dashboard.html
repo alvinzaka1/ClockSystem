@@ -1,93 +1,59 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Employee Dashboard</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f5f5f5;
-            padding: 40px;
-        }
-        .card {
-            max-width: 600px;
-            margin: auto;
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        }
-        button {
-            width: 100%;
-            padding: 12px;
-            font-size: 16px;
-            margin-top: 15px;
-            cursor: pointer;
-        }
-        .clock-in { background-color: #4CAF50; color: white; border: none; }
-        .clock-out { background-color: #f44336; color: white; border: none; }
-        .admin { background-color: #2196F3; color: white; border: none; }
-        .status {
-            margin-top: 20px;
-            padding: 10px;
-            background: #eee;
-            border-radius: 5px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        th, td {
-            border: 1px solid #ccc;
-            padding: 8px;
-            text-align: left;
-        }
-        th { background: #f0f0f0; }
-    </style>
-</head>
-<body>
+{% extends 'shared/layout.html' %}
 
-<div class="card">
-    <h2>Welcome, {{ username }}</h2>
+{% block title %}TimeClock — Dashboard{% endblock %}
 
-    <form method="POST" action="/clock_in">
-        <button class="clock-in" type="submit">Clock In</button>
-    </form>
+{% block extra_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
 
-    <form method="POST" action="/clock_out">
-        <button class="clock-out" type="submit">Clock Out</button>
-    </form>
+{% block maincontent %}
+    <section class="dashboard-section">
+        <div class="dashboard-card">
+            <h1>Welcome, {{ username }}</h1>
 
-    {% if last_action %}
-        <div class="status">
-            {{ last_action }} at {{ last_time }}
+            <div class="clock-buttons">
+                <form method="POST" action="{{ url_for('clock_in') }}">
+                    <button class="clock-in" type="submit">Clock In</button>
+                </form>
+
+                <form method="POST" action="{{ url_for('clock_out') }}">
+                    <button class="clock-out" type="submit">Clock Out</button>
+                </form>
+            </div>
+
+            {% if last_action %}
+                <div class="status-box">
+                    <strong>{{ last_action }}</strong> at {{ last_time }}
+                </div>
+            {% endif %}
+
+            {% if role == 'admin' %}
+                <div class="admin-links">
+                    <a class="admin-btn" href="{{ url_for('view_times') }}">View All Time Entries</a>
+                    <a class="admin-btn" href="{{ url_for('activity_page') }}">Manage Activities</a>
+                </div>
+            {% endif %}
+
+            {% if times %}
+                <table class="entries">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Clock In</th>
+                            <th>Clock Out</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in times %}
+                        <tr>
+                            <td>{{ t.name }}</td>
+                            <td>{{ t.clock_in|to_est }}</td>
+                            <td>{{ t.clock_out|to_est or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
         </div>
-    {% endif %}
-
-    {% if role == 'admin' %}
-        <form method="GET" action="/view_times">
-            <button class="admin" type="submit">View All Time Entries</button>
-        </form>
-    {% endif %}
-
-    {% if times %}
-        <table>
-            <tr>
-                <th>Name</th>
-                <th>Clock In</th>
-                <th>Clock Out</th>
-            </tr>
-            {% for t in times %}
-            <tr>
-                <td>{{ t.name }}</td>
-                <td>{{ t.clock_in|to_est }}</td>
-                <td>{{ t.clock_out|to_est or '—' }}</td>
-            </tr>
-            {% endfor %}
-        </table>
-    {% endif %}
-</div>
-
-</body>
-</html>
+    </section>
+{% endblock %}

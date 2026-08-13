@@ -1,0 +1,135 @@
+.dashboard-section {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 4vh 0 2vh;
+}
+
+.dashboard-card {
+    background-color: var(--color-card);
+    border: 0.0625rem solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: 0 0.25rem 1.5rem var(--color-shadow);
+    width: 90%;
+    max-width: 34rem;
+    padding: 5% 6%;
+    text-align: center;
+}
+
+.dashboard-card h1 {
+    color: var(--color-gold);
+    font-size: 1.6rem;
+    margin: 0 0 1.5rem;
+}
+
+.clock-buttons {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.clock-buttons form {
+    flex: 1;
+    min-width: 9rem;
+}
+
+button.clock-in,
+button.clock-out {
+    width: 100%;
+    padding: 0.9em;
+    font-size: 1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: var(--radius-btn);
+    cursor: pointer;
+    transition: background-color var(--transition), transform var(--transition);
+}
+
+button.clock-in {
+    background-color: var(--color-green);
+    color: #FFFFFF;
+}
+
+button.clock-in:hover {
+    background-color: var(--color-green-dark);
+    transform: translateY(-0.1rem);
+}
+
+button.clock-out {
+    background-color: var(--color-red);
+    color: #FFFFFF;
+}
+
+button.clock-out:hover {
+    background-color: var(--color-red-dark);
+    transform: translateY(-0.1rem);
+}
+
+.status-box {
+    margin-top: 0.5rem;
+    padding: 0.9em;
+    background: var(--color-bg);
+    border: 0.0625rem solid var(--color-border);
+    border-radius: var(--radius-btn);
+    color: var(--color-text-primary);
+    font-size: 0.95rem;
+}
+
+.admin-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-top: 1.5rem;
+}
+
+.admin-btn {
+    display: inline-block;
+    background-color: var(--color-gold);
+    color: #FFFFFF;
+    border: none;
+    border-radius: var(--radius-btn);
+    padding: 0.7em;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color var(--transition), transform var(--transition);
+}
+
+.admin-btn:hover {
+    background-color: var(--color-gold-dark);
+    transform: translateY(-0.1rem);
+    color: #FFFFFF;
+}
+
+.admin-btn--secondary {
+    background-color: transparent;
+    color: var(--color-gold);
+    border: 0.125rem solid var(--color-gold);
+}
+
+.admin-btn--secondary:hover {
+    background-color: var(--color-gold);
+    color: #FFFFFF;
+}
+
+table.entries {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+}
+
+table.entries th,
+table.entries td {
+    border: 0.0625rem solid var(--color-border);
+    padding: 0.5em 0.7em;
+    text-align: left;
+}
+
+table.entries th {
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+}

@@ -1,0 +1,98 @@
+.home-section {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    padding: 4vh 0 2vh;
+}
+
+.home-intro {
+    background-color: var(--color-card);
+    border: 0.0625rem solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: 0 0.25rem 1.5rem var(--color-shadow);
+    width: 85%;
+    max-width: 50rem;
+    padding: 4% 6%;
+    text-align: center;
+}
+
+.home-header {
+    font-size: 1.5rem;
+    color: var(--color-text-muted);
+    margin: 0 0 0.25rem;
+    text-align: center;
+}
+
+.home-name {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--color-gold);
+    margin: 0 0 1.25rem;
+    text-align: center;
+}
+
+.home-divider {
+    border: none;
+    border-top: 0.125rem solid var(--color-border);
+    width: 40%;
+    margin: 0 auto 1.5rem;
+}
+
+.home-body {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--color-text-primary);
+    margin: 0 0 2rem;
+}
+
+.selections {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.home-button {
+    display: inline-block;
+    padding: 0.7em 2em;
+    border-radius: var(--radius-btn);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--transition), color var(--transition),
+    transform var(--transition), box-shadow var(--transition);
+}
+
+.home-button--primary {
+    background-color: var(--color-gold);
+    color: #FFFFFF;
+}
+
+.home-button--primary:hover {
+    background-color: var(--color-gold-dark);
+    transform: translateY(-0.1rem);
+}
+
+.home-button--secondary {
+    background-color: transparent;
+    color: var(--color-gold);
+    border: 0.125rem solid var(--color-gold);
+}
+
+.home-button--secondary:hover {
+    background-color: var(--color-gold);
+    color: #FFFFFF;
+    transform: translateY(-0.1rem);
+}
+
+@media (max-width: 650px) {
+    .selections {
+        flex-direction: column;
+        align-items: center;
+    }
+    .home-button {
+        width: 60%;
+        text-align: center;
+    }
+}

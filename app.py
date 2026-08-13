@@ -4,7 +4,7 @@ import hmac
 import json
 import base64
 import psycopg2
-from flask import Flask, request, jsonify, render_template, redirect, url_for, session
+from flask import Flask, request, jsonify, render_template, redirect, url_for, session, flash
 import bcrypt
 import time
 from datetime import datetime
@@ -16,10 +16,12 @@ app.secret_key = os.environ.get("FLASK_SECRET", "dev-secret")
 secret_key = os.environ.get("JWT_SECRET", "dev-jwt-secret")
 admin_key = os.environ.get("ADMIN_REGISTRATION_CODE")
 
-# Taken from my previous code in project 2
+
 def get_db():
+    database_url = os.environ.get("DATABASE_URL")
+    if database_url:
+        return psycopg2.connect(database_url)
     return psycopg2.connect(
-        #os.environ["DATABASE_URL"]
         host=os.environ["DB_HOST"],
         port=os.environ["DB_PORT"],
         dbname=os.environ["DB_NAME"],
@@ -27,8 +29,9 @@ def get_db():
         password=os.environ["DB_PASSWORD"]
     )
 
-# Taken from my previous code in project 2
+
 def validate_password(password, first_name, last_name, username):
+    """Validate the password according to the following rules:"""
     if len(password) < 8:
         return False
     if not re.search(r"[A-Z]", password):
@@ -41,8 +44,9 @@ def validate_password(password, first_name, last_name, username):
         return False
     return True
 
-# Taken from my previous code in project 2
+
 def generate_jwt(username, secret):
+    """Generate a simple JWT with a username and expiration time."""
     header = {"alg": "HS256", "typ": "JWT"}
     payload = {"username": username, "exp": int(time.time()) + 3600}
 
@@ -56,8 +60,11 @@ def generate_jwt(username, secret):
     signature = hmac.new(secret.encode(), message.encode(), "sha256").hexdigest()
     return f"{message}.{signature}"
 
-# Taken from my previous code in project 2
+
 def verify_jwt(token):
+    """Verify a JWT and return the username if valid, otherwise return None."""
+    if not token:
+        return None
     try:
         header_b64, payload_b64, signature = token.split('.')
         message = f"{header_b64}.{payload_b64}"
@@ -72,29 +79,50 @@ def verify_jwt(token):
         return None
 
 def convert_to_eastern(utc_str):
+    """Convert a UTC datetime string to Eastern Time and format it."""
     if utc_str is None:
         return None
     eastern = utc_str.astimezone(ZoneInfo("America/New_York"))
     return eastern.strftime('%Y-%m-%d %I:%M %p')
 
-@app.route('/', methods=['GET', 'POST'])
+def get_role(username):
+    """Look up a user's role. Returns None if the user can't be found."""
+    conn = get_db()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT role FROM users WHERE username = %s", (username,))
+        row = cursor.fetchone()
+        return row[0] if row else None
+    finally:
+        conn.close()
+
+@app.context_processor
+def inject_user():
+    """Makes the current user's name/role available to every template for the navbar."""
+    jwt = session.get('jwt')
+    username = verify_jwt(jwt)
+    return dict(
+        current_user=username or 'Unknown',
+        current_role=session.get('role') if username else None
+    )
+
+@app.route('/', methods=['GET'])
 def index():
     return render_template("home.html")
 
-@app.route('/create_user', methods=(['POST']))
-def create_user():
+def user_creation_check(form):
+    """Check the form data for creating a new user and return a status code and message."""
     required = ['first_name', 'last_name', 'username', 'email_address', 'password']
     for field in required:
-        if field not in request.form:
-            print("Missing field:", field)
-            return jsonify({"status": 4, "error": f"Missing {field}"}), 400
+        if not form.get(field, '').strip():
+            return False, 4, f"Missing {field.replace('_', ' ')}"
 
-    first_name = request.form['first_name']
-    last_name = request.form['last_name']
-    username = request.form['username']
-    email_address = request.form['email_address']
-    password = request.form['password']
-    admin_code = request.form.get('admin_code', '').strip()
+    first_name = form['first_name']
+    last_name = form['last_name']
+    username = form['username']
+    email_address = form['email_address']
+    password = form['password']
+    admin_code = form.get('admin_code', '').strip()
 
     role = "employee"
     if admin_code:
@@ -102,11 +130,12 @@ def create_user():
             role = 'admin'
         else:
             print("CREATE_USER STATUS_ADMIN_ERROR:", 4)
-            return jsonify({"status": 4, "Admin_Error": "Incorrect Admin Key"}), 200
+            return False, 4, "Incorrect admin registration code."
 
     if not validate_password(password, first_name, last_name, username):
         print("CREATE_USER STATUS_PASSWORD:", 4)
-        return jsonify({"status": 4, "pass_hash": "NULL"}), 200
+        return False, 4, ("Password must be at least 8 characters and include an uppercase letter, "
+                          "a lowercase letter, and a number, and cannot contain your name or username.")
 
     password_bytes = password.encode("utf-8")
     pass_hash = bcrypt.hashpw(password_bytes, bcrypt.gensalt(rounds=12)).decode("utf-8")
@@ -117,28 +146,37 @@ def create_user():
         cursor.execute("SELECT username FROM users WHERE username = %s", (username,))
         if cursor.fetchone():
             print("CREATE_USER STATUS_USERNAME:", 2)
-            return jsonify({"status": 2, "error": "Username exists"}), 200
+            return False, 2, "That username is already taken."
 
         cursor.execute("SELECT email_address FROM users WHERE email_address = %s", (email_address,))
         if cursor.fetchone():
             print("CREATE_USER STATUS_EMAIL:", 3)
-            return jsonify({"status": 3, "error": "Email exists"}), 200
+            return False, 3, "That email is already registered."
 
-        cursor.execute("INSERT INTO users (first_name, last_name, username, email_address, password_hash, role) VALUES (%s, %s, %s, %s, %s, %s)",
-                       (first_name, last_name, username, email_address, pass_hash, role))
+        cursor.execute(
+            "INSERT INTO users (first_name, last_name, username, email_address, password_hash, role) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (first_name, last_name, username, email_address, pass_hash, role)
+        )
         conn.commit()
-        return redirect(url_for("login_page"))
+        return True, 1, "Account created successfully."
 
     except Exception as e:
         conn.rollback()
         print("CREATE_USER ERROR:", e)
-        return jsonify({"status": 4, "error": str(e)}), 500
+        return False, 4, "Something went wrong creating your account. Please try again."
     finally:
         conn.close()
 
-# Taken from my previous code in project 2
-@app.route('/login', methods=(['POST']))
+@app.route('/create_user', methods=['POST'])
+def create_user():
+    """JSON API used for programmatic registration."""
+    ok, status, message = user_creation_check(request.form)
+    return jsonify({"status": status, "success": ok, "message": message}), 200
+
+@app.route('/login', methods=['POST'])
 def login():
+    """JSON API used for programmatic login."""
     try:
         username = request.form.get('username')
         password = request.form.get('password')
@@ -163,82 +201,107 @@ def login():
         else:
             return jsonify({"status": 2, "jwt": "NULL"}), 200
 
-    except Exception as e:
+    except Exception:
         return jsonify({"status": 2, "jwt": "NULL"}), 200
 
-#@limiter.limit("5/minute")
-@app.route('/clock_in', methods=(['POST']))
+
+
+@app.route('/clock_in', methods=['POST'])
 def clock_in():
+    """Clock in the current user if they are not already clocked in and update database."""
     jwt = session.get('jwt')
     username = verify_jwt(jwt)
     if not username:
-        return jsonify({"status": 2, "Error": "Unauthorized"}), 401
+        return redirect(url_for('login_page'))
 
     try:
         conn = get_db()
         cursor = conn.cursor()
-        cursor.execute("""SELECT id FROM timeslots WHERE user_id = 
+        cursor.execute("""SELECT id FROM timeslots WHERE user_id =
                                 ( SELECT id FROM users WHERE username = %s ) AND clock_out IS NULL""", (username,))
         if cursor.fetchone():
-            return jsonify({"status": 2, "clocked in": "Already clocked in"}), 400
+            conn.close()
+            flash("You're already clocked in.", "error")
+            return redirect(url_for('dashboard'))
 
-        cursor.execute("""INSERT INTO timeslots (user_id, clock_in) VALUES 
+        cursor.execute("""INSERT INTO timeslots (user_id, clock_in) VALUES
             (( SELECT id FROM users WHERE username = %s ), %s )""", (username, datetime.now(tz=ZoneInfo("UTC"))))
         conn.commit()
         conn.close()
-        #return jsonify({"status": 1, "clocked in": "Clocked in"}), 200
+        flash("Clocked in.", "success")
         return redirect(url_for('dashboard'))
-    except Exception as e:
-        return jsonify({"status": 2, "clocked in": "Unable to clock in"}), 400
+    except Exception:
+        flash("Unable to clock in. Please try again.", "error")
+        return redirect(url_for('dashboard'))
 
-@app.route('/clock_out', methods=(['POST']))
+@app.route('/clock_out', methods=['POST'])
 def clock_out():
+    """Clock out the current user if they are clocked in and update database."""
     jwt = session.get('jwt')
     username = verify_jwt(jwt)
     if not username:
-        return jsonify({"status": 2, "Error": "Unauthorized"}), 401
+        return redirect(url_for('login_page'))
 
     try:
         conn = get_db()
         cursor = conn.cursor()
 
-        cursor.execute("""UPDATE timeslots SET clock_out = %s WHERE 
-            user_id = ( SELECT id FROM users WHERE username = %s ) AND 
+        cursor.execute("""UPDATE timeslots SET clock_out = %s WHERE
+            user_id = ( SELECT id FROM users WHERE username = %s ) AND
             clock_out IS NULL""", (datetime.now(tz=ZoneInfo("UTC")), username))
 
         if cursor.rowcount == 0:
-            return jsonify({"status": 2, "clocked out": "Not clocked in"}), 400
+            conn.close()
+            flash("You're not currently clocked in.", "error")
+            return redirect(url_for('dashboard'))
 
         conn.commit()
         conn.close()
-        #return jsonify({"status": 1, "clocked out": "Clocked out"}), 200
+        flash("Clocked out.", "success")
         return redirect(url_for('dashboard'))
-    except Exception as e:
-        return jsonify({"status": 2, "clocked out": "Unable to clock out"}), 400
+    except Exception:
+        flash("Unable to clock out. Please try again.", "error")
+        return redirect(url_for('dashboard'))
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        return create_user()
+        ok, status, message = user_creation_check(request.form)
+        if ok:
+            flash(message, "success")
+            return redirect(url_for('login_page'))
+        flash(message, "error")
+        return redirect(url_for('register'))
 
     return render_template("register.html")
 
 @app.route('/login_page', methods=['GET', 'POST'])
 def login_page():
+    """Render the login page and handle login form submissions."""
     if request.method == 'POST':
         response, status = login()
         data = response.get_json()
 
         if data.get("status") == 1:
             session["jwt"] = data["jwt"]
+            username = verify_jwt(data["jwt"])
+            session["role"] = get_role(username) or "employee"
             return redirect(url_for('dashboard'))
 
-        return "Login failed", 401
+        flash("Incorrect username or password.", "error")
+        return redirect(url_for('login_page'))
 
     return render_template("login.html")
 
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash("You've been logged out.", "success")
+    return redirect(url_for('index'))
+
 @app.route('/dashboard')
 def dashboard():
+    """Main dashboard page for employees and admins."""
     jwt = session.get("jwt")
     username = verify_jwt(jwt)
     if not username:
@@ -250,8 +313,9 @@ def dashboard():
 
         cursor.execute("SELECT role FROM users WHERE username = %s", (username,))
         role = cursor.fetchone()[0]
+        session["role"] = role
 
-        cursor.execute("""SELECT clock_in, clock_out FROM timeslots 
+        cursor.execute("""SELECT clock_in, clock_out FROM timeslots
                 WHERE user_id = (SELECT id FROM users WHERE username = %s)
                 ORDER BY id DESC LIMIT 1""", (username,))
         last = cursor.fetchone()
@@ -270,15 +334,16 @@ def dashboard():
         conn.close()
         return render_template("dashboard.html",
                             username=username,
-                            role = role,
+                            role=role,
                             last_action=last_action,
                             last_time=last_time
                             )
-    except Exception as e:
+    except Exception:
         return "Error loading dashboard"
 
 @app.route('/view_times')
 def view_times():
+    """Page for admins to view all clock-in/out times."""
     jwt = session.get("jwt")
     username = verify_jwt(jwt)
     if not username:
@@ -290,6 +355,7 @@ def view_times():
     cur.execute("SELECT role FROM users WHERE username = %s", (username,))
     role = cur.fetchone()[0]
     if role != "admin":
+        conn.close()
         return "Forbidden", 403
 
     cur.execute("""SELECT u.first_name || ' ' || u.last_name AS name, t.clock_in, t.clock_out
@@ -314,6 +380,7 @@ def to_est_filter(utc_str):
 
 @app.route('/activity')
 def activity_page():
+    """Page for admins to assign activities to shifts."""
     jwt = session.get("jwt")
     username = verify_jwt(jwt)
     if not username:
@@ -322,17 +389,15 @@ def activity_page():
     conn = get_db()
     cursor = conn.cursor()
 
-    # Verify admin
     cursor.execute("SELECT role FROM users WHERE username=%s", (username,))
     role = cursor.fetchone()[0]
     if role != "admin":
+        conn.close()
         return "Forbidden", 403
 
-    # Students
     cursor.execute("SELECT id, first_name || ' ' || last_name FROM users WHERE role='employee'")
     students = cursor.fetchall()
 
-    # Activities
     cursor.execute("SELECT id, name FROM activities")
     activities = cursor.fetchall()
 
@@ -346,6 +411,12 @@ def activity_page():
 
 @app.route('/get_shifts/<int:user_id>')
 def get_shifts(user_id):
+    """Get all shifts for a given user as JSON. Only accessible to admins."""
+    jwt = session.get("jwt")
+    username = verify_jwt(jwt)
+    if not username:
+        return jsonify({"error": "unauthorized"}), 401
+
     conn = get_db()
     cur = conn.cursor()
 
@@ -375,6 +446,7 @@ def get_shifts(user_id):
 
 @app.route('/save_activities_bulk', methods=['POST'])
 def save_activities_bulk():
+    """Save multiple shift activities at once. Expects a JSON array of objects with timeslot_id and activity_id."""
     jwt = session.get("jwt")
     username = verify_jwt(jwt)
     if not username:
@@ -398,6 +470,7 @@ def save_activities_bulk():
 
 @app.route('/export_activities')
 def export_activities():
+    """Export all activities for a given user as a CSV file. Only accessible to admins."""
     jwt = session.get("jwt")
     username = verify_jwt(jwt)
     if not username:
@@ -405,6 +478,18 @@ def export_activities():
 
     conn = get_db()
     cur = conn.cursor()
+
+    # Verify admin
+    cur.execute("SELECT role FROM users WHERE username=%s", (username,))
+    role = cur.fetchone()[0]
+    if role != "admin":
+        conn.close()
+        return "Forbidden", 403
+
+    user_id = request.args.get("user_id", type=int)
+    if not user_id:
+        conn.close()
+        return "Please select an employee to export.", 400
 
     cur.execute("""
         SELECT
@@ -416,10 +501,16 @@ def export_activities():
         JOIN users u ON u.id = t.user_id
         LEFT JOIN shift_activities sa ON sa.timeslot_id = t.id
         LEFT JOIN activities a ON a.id = sa.activity_id
+        WHERE t.user_id = %s
         ORDER BY t.clock_in DESC
-    """)
+    """, (user_id,))
 
     rows = cur.fetchall()
+
+    cur.execute("SELECT first_name || '_' || last_name FROM users WHERE id = %s", (user_id,))
+    name_row = cur.fetchone()
+    filename_slug = re.sub(r'[^A-Za-z0-9_]', '', name_row[0]) if name_row else str(user_id)
+
     conn.close()
 
     def generate():
@@ -430,7 +521,7 @@ def export_activities():
     return app.response_class(
         generate(),
         mimetype="text/csv",
-        headers={"Content-Disposition": "attachment; filename=activities.csv"}
+        headers={"Content-Disposition": f"attachment; filename=activities_{filename_slug}.csv"}
     )
 
 

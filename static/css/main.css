@@ -1,0 +1,77 @@
+:root {
+    --color-gold:          #B8860B;
+    --color-gold-light:    #D4A820;
+    --color-gold-dark:     #8B6508;
+    --color-green:         #739a69;
+    --color-green-dark:    #5c7d54;
+    --color-red:           #c0392b;
+    --color-red-dark:      #a3291d;
+    --color-bg:            #F9F7F2;
+    --color-card:          #FFFFFF;
+    --color-text-primary:  #1A1A1A;
+    --color-text-muted:    #5A5A5A;
+    --color-border:        #E0D9CC;
+    --color-shadow:        rgba(0, 0, 0, 0.08);
+
+    --radius-card: 1rem;
+    --radius-btn:  0.5rem;
+    --transition:  0.2s ease;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 2.5vh;
+    padding: 0 4%;
+}
+
+a {
+    color: var(--color-gold);
+}
+
+/* Flash messages */
+.flash-wrap {
+    width: 85%;
+    max-width: 40rem;
+    margin: 0 auto 1.5rem;
+}
+
+.flash {
+    padding: 0.8em 1.2em;
+    border-radius: var(--radius-btn);
+    margin-bottom: 0.6rem;
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+.flash-success {
+    background-color: #d4edda;
+    color: var(--color-text-primary);
+    border: 0.0625rem solid var(--color-green);
+}
+
+.flash-error {
+    background-color: #ffe1e1;
+    color: #8B2E2E;
+    border: 0.0625rem solid #e06070;
+}

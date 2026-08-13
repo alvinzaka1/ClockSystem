@@ -1,21 +1,40 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>Register</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <h2>Register</h2>
-        <form method="POST" action="/register">
-            <input name="first_name" placeholder="First name" required><br>
-            <input name="last_name" placeholder="Last name" required><br>
-            <input name="username" placeholder="Username" required><br>
-            <input name="email_address" placeholder="Email" required><br>
-            <input type="password" name="password" placeholder="Password" required><br>
-            <input type="text" name="admin_code" placeholder="Admin Code (Administrators only)"><br>
-            <button type="submit">Register</button>
-        </form>
-    <label>Already Registered? Log in here.</label>
-    <a href="/login_page">Login</a>
-</body>
-</html>
+{% extends 'shared/layout.html' %}
+
+{% block title %}TimeClock — Register{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/account.css') }}">
+{% endblock %}
+
+{% block maincontent %}
+    <section class="account-section">
+        <div class="account-card">
+            <h1 id="title_h">Register</h1>
+
+            <form method="POST" action="{{ url_for('register') }}">
+                <label for="first_name">First name</label>
+                <input type="text" id="first_name" name="first_name" placeholder="First name" required autofocus>
+
+                <label for="last_name">Last name</label>
+                <input type="text" id="last_name" name="last_name" placeholder="Last name" required>
+
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" placeholder="Username" required>
+
+                <label for="email_address">Email</label>
+                <input type="email" id="email_address" name="email_address" placeholder="Email" required>
+
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" placeholder="Password" required>
+                <p class="field-hint">8+ characters, with an uppercase letter, a lowercase letter, and a number.</p>
+
+                <label for="admin_code">Admin code <span class="field-hint">(administrators only)</span></label>
+                <input type="text" id="admin_code" name="admin_code" placeholder="Leave blank if you're not an admin">
+
+                <button id="submit" type="submit">Register</button>
+            </form>
+
+            <p class="account-alt">Already registered? <a href="{{ url_for('login_page') }}">Log in here</a></p>
+        </div>
+    </section>
+{% endblock %}

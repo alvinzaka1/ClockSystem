@@ -1,0 +1,80 @@
+.activity-section {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 4vh 0 2vh;
+}
+
+.activity-card {
+    background-color: var(--color-card);
+    border: 0.0625rem solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: 0 0.25rem 1.5rem var(--color-shadow);
+    width: 95%;
+    max-width: 50rem;
+    padding: 3% 4%;
+}
+
+#event-title {
+    color: var(--color-gold);
+    text-align: center;
+    margin: 0 0 1.5rem;
+}
+
+.activity-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+}
+
+.activity-controls label {
+    font-weight: 600;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.activity-controls select {
+    border: 0.0625rem solid var(--color-gold);
+    border-radius: var(--radius-btn);
+    padding: 0.5em 0.8em;
+    font-size: 0.9rem;
+    background-color: #FFFFFF;
+}
+
+.activity-controls .admin-btn {
+    padding: 0.6em 1.2em;
+    font-size: 0.9rem;
+}
+
+table.entries {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+table.entries th,
+table.entries td {
+    border: 0.0625rem solid var(--color-border);
+    padding: 0.5em 0.7em;
+    text-align: left;
+}
+
+table.entries th {
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+}
+
+table.entries select {
+    border: 0.0625rem solid var(--color-border);
+    border-radius: 0.35rem;
+    padding: 0.3em 0.5em;
+}
+
+@media (max-width: 650px) {
+    .activity-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

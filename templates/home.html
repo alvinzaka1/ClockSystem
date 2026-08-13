@@ -1,13 +1,50 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>Home</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <h2>Login</h2>
-        <a href="/login_page">Login</a>
-    <h2>Register</h2>
-        <a href="/register">Register</a>
-</body>
-</html>
+{% extends 'shared/layout.html' %}
+
+{% block title %}TimeClock — Home{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+{% endblock %}
+
+{% block maincontent %}
+    <section class="home-section">
+        <div class="home-intro">
+
+            {% if current_user != 'Unknown' %}
+                <p class="home-header">Welcome back,</p>
+                <h1 class="home-name">{{ current_user }}</h1>
+            {% else %}
+                <p class="home-header">Welcome to</p>
+                <h1 class="home-name">TimeClock</h1>
+            {% endif %}
+
+            <hr class="home-divider">
+
+            <h1 class="home-header">What is this?</h1>
+            <p class="home-body">
+                TimeClock is a simple employee time-tracking tool. Clock in and out for your
+                shifts, keep track of your latest activity, and view your recent time entries
+                in one place.
+            </p>
+
+            <h1 class="home-header">How does it work?</h1>
+            <p class="home-body">
+                Register for an account, log in, and use your dashboard to clock in and out.
+                Admins can also review every employee's time entries and tag shifts with
+                activities.
+            </p>
+
+            <h1 class="home-header">Get Started</h1>
+            {% if current_user != 'Unknown' %}
+                <div class="selections">
+                    <a class="home-button home-button--primary" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+                </div>
+            {% else %}
+                <div class="selections">
+                    <a class="home-button home-button--primary" href="{{ url_for('login_page') }}">Log In</a>
+                    <a class="home-button home-button--secondary" href="{{ url_for('register') }}">Register</a>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
